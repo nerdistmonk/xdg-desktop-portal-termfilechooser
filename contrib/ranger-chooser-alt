@@ -1,0 +1,118 @@
+#!/usr/bin/env bash
+# Wrapper script for xdg-desktop-portal-termfilechooser using Ranger and Foot
+
+multiple="${1:-0}"
+directory="${2:-0}"
+save="${3:-0}"
+path="$4"
+out="$5"
+debug="${6:-0}"
+
+# Shift mandatory xdg-desktop-portal-termfilechooser positional arguments if present
+if [ "$#" -ge 6 ]; then
+    shift 6
+fi
+
+if [ "$debug" = "1" ]; then
+    set -x
+fi
+
+set -e
+
+cmd="ranger"
+
+ranger_dir_flags=(
+    --cmd="set escape_time 1"
+    --cmd="map q quitall"
+    --cmd="map <s-enter> quitall"
+    --cmd="map <esc> quitall"
+    --cmd="echo Navigate to target dir and press 'q', 'Shift+Enter', or 'Esc' to exit"
+)
+
+# Internal helper routine invoked inside Foot when saving a file
+if [ "$1" = "--internal-save" ]; then
+    out_file="$2"
+    suggested_dir="$3"
+    suggested_name="$4"
+
+    tmp_file=$(mktemp)
+    trap 'rm -f "$tmp_file"' EXIT
+
+    # 1. Select the destination directory using ranger
+    "$cmd" --choosedir="$tmp_file" --show-only-dirs "${ranger_dir_flags[@]}" "$suggested_dir" || exit 1
+
+    if [ ! -s "$tmp_file" ]; then
+        exit 1
+    fi
+
+    chosen_dir=$(cat "$tmp_file")
+    chosen_dir="${chosen_dir%/}"
+    [ -z "$chosen_dir" ] && chosen_dir="/"
+
+    echo ""
+    echo "Save Directory: $chosen_dir"
+    echo "----------------------------------------"
+    
+    # Pre-fills suggested_name in prompt buffer
+    read -r -e -p "Filename: " -i "$suggested_name" user_filename
+
+    if [ -z "$user_filename" ]; then
+        user_filename="$suggested_name"
+    fi
+
+    if [ "$chosen_dir" = "/" ]; then
+        printf '%s\n' "/$user_filename" > "$out_file"
+    else
+        printf '%s\n' "$chosen_dir/$user_filename" > "$out_file"
+    fi
+
+    exit 0
+fi
+
+# Fallback to foot if TERMCMD was not passed
+if [ "$#" -eq 0 ]; then
+    set -- foot --app-id=ranger-chooser -e
+fi
+
+run_command() {
+    if [ "$save" = "1" ]; then
+        # Parse $path (the 4th argument saved from top of script)
+        if [ -n "$path" ]; then
+            if [ -d "$path" ]; then
+                init_dir="$path"
+                default_name="untitled"
+            else
+                init_dir="$(dirname "$path")"
+                default_name="$(basename "$path")"
+            fi
+        else
+            init_dir="$HOME"
+            default_name="untitled"
+        fi
+
+        # Execute this wrapper in internal-save mode inside Foot
+        exec "$@" "$0" --internal-save "$out" "$init_dir" "$default_name"
+
+    elif [ "$directory" = "1" ]; then
+        [ -z "$path" ] && path="$HOME"
+        set -- "$@" "$cmd" --choosedir="$out" --show-only-dirs "${ranger_dir_flags[@]}" "$path"
+
+    elif [ "$multiple" = "1" ]; then
+        [ -z "$path" ] && path="$HOME"
+        set -- "$@" "$cmd" --choosefiles="$out" \
+            --cmd="set escape_time 1" \
+            --cmd="map <esc> quitall" \
+            --cmd="echo Select file(s) (<Space> to mark, Enter to select, Esc to cancel)" "$path"
+
+    else
+        [ -z "$path" ] && path="$HOME"
+        set -- "$@" "$cmd" --choosefile="$out" \
+            --cmd="set escape_time 1" \
+            --cmd="map <esc> quitall" \
+            --cmd="echo Select file (Esc to cancel)" "$path"
+    fi
+
+    "$@"
+}
+
+run_command "$@"

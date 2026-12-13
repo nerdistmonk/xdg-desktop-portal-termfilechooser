@@ -38,7 +38,7 @@ static int xdptf_usage(FILE *stream, int rc)
 
 static int print_version(int rc)
 {
-    // Retrieve version from meson.build
+    // TERMFILECHOOSER_VERSION is defined by CMakeLists.txt
     fprintf(stdout, "xdg-desktop-portal-termfilechooser %s\n", TERMFILECHOOSER_VERSION);
     return rc;
 }

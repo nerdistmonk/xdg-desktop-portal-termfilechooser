@@ -38,7 +38,15 @@
 
 ### Packages
 
-#### Official:
+#### This fork:
+
+Arch Linux: the included `PKGBUILD` builds the `-git` package straight from this repository.
+
+    mkdir /tmp/termfilechooser && cd /tmp/termfilechooser
+    curl -O https://raw.githubusercontent.com/nerdistmonk/xdg-desktop-portal-termfilechooser/main/PKGBUILD
+    makepkg -si
+
+#### Upstream:
 
 [Arch Linux (AUR)](https://aur.archlinux.org/packages/xdg-desktop-portal-termfilechooser-hunkyburrito-git)
 
@@ -61,34 +69,47 @@
 
 #### Download source
 
-    git clone https://github.com/hunkyburrito/xdg-desktop-portal-termfilechooser
+    git clone https://github.com/nerdistmonk/xdg-desktop-portal-termfilechooser
 
 #### Dependencies
+
+The build uses CMake and GCC. [inih](https://github.com/benhoyt/inih) is bundled in `src/inih`, so it is not needed unless you pass `-DUSE_SYSTEM_INIH=ON`.
 
 Install the required packages for your distribution.
 
 On apt-based systems:
 
-    sudo apt install xdg-desktop-portal build-essential ninja-build meson libinih-dev libsystemd-dev scdoc
+    sudo apt install xdg-desktop-portal build-essential cmake pkgconf libsystemd-dev scdoc
 
 On Alpine/postmarketOS:
 
-    sudo apk add meson musl-dev ninja-build clang cmake pkgconfig inih-dev basu-dev scdoc xdg-desktop-portal
+    sudo apk add build-base cmake pkgconf basu-dev scdoc xdg-desktop-portal
 
 On Arch-based systems:
 
-    sudo pacman -S xdg-desktop-portal libinih ninja meson scdoc git
+    sudo pacman -S xdg-desktop-portal base-devel cmake scdoc git systemd
 
 #### Build
 
     cd xdg-desktop-portal-termfilechooser
-    meson build
-    ninja -C build
-    ninja -C build install  # run with superuser privileges
+    cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+    cmake --build build
+    sudo cmake --install build
+
+The installation prefix defaults to `/usr/local`. Use `-DCMAKE_INSTALL_PREFIX=/usr` to install system-wide.
+
+Options (pass with `-D<name>=<value>`):
+
+| Option            | Default | Description                                                                |
+| ----------------- | ------- | -------------------------------------------------------------------------- |
+| `SD_BUS_PROVIDER` | `auto`  | sd-bus library to use: `auto`, `libsystemd`, `libelogind` or `basu`        |
+| `WITH_SYSTEMD`    | `ON`    | Install the systemd user service unit                                      |
+| `WITH_MAN_PAGES`  | `ON`    | Build and install the man page (needs `scdoc`)                             |
+| `USE_SYSTEM_INIH` | `OFF`   | Link the system inih (`libinih-dev`, `inih-devel`, ...) instead of the bundled copy |
 
 Note: Some distributions require `termfilechooser.portal` to be in `/usr/share/xdg-desktop-portal/portals/`.
 
-Known distributions that require this are Alpine/postmarketOS, Debian, and Arch Linux.
+Known distributions that require this are Alpine/postmarketOS, Debian, and Arch Linux. Installing with `-DCMAKE_INSTALL_PREFIX=/usr` puts it there; otherwise move it:
 
     sudo mv /usr/local/share/xdg-desktop-portal/portals/termfilechooser.portal /usr/share/xdg-desktop-portal/portals/
 
@@ -232,6 +253,14 @@ Directory selection can vary depending on the file manager, however. Most file m
 
 Note: File managers that use "Quit" Selection often have a keybind or command to abort the selection process. For example, in [yazi] it is 'Q'.
 
+#### ranger-chooser-alt
+
+`contrib/ranger-chooser-alt` is an alternative [ranger] wrapper (set it as `cmd`). Compared to `ranger-wrapper.sh`:
+
+- Saving picks a directory in ranger, then prompts for the filename (pre-filled with the suggested name).
+- `Esc` cancels. In directory selection, `q` confirms the current directory.
+- It needs `bash` and uses `foot` when no `TERMCMD` is passed. Make sure the file is executable.
+
 ### Tips
 
 #### Disable the original file picker portal
@@ -325,6 +354,8 @@ See `man 5 xdg-desktop-portal-termfilechooser`.
 ## License
 
 MIT
+
+The bundled [inih](https://github.com/benhoyt/inih) parser in `src/inih` is BSD-3-Clause (see `src/inih/LICENSE.txt`).
 
 ## Credits
 

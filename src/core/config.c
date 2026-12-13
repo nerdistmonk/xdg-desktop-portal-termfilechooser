@@ -269,7 +269,9 @@ static char *get_config_path(void)
             char *config = strtok(config_list, ":");
             while (config) {
                 char *path = build_config_path(prefixes[i], config);
-                logprint(TRACE, "config: trying config file %s", path);
+                if (path) {
+                    logprint(TRACE, "config: trying config file %s", path);
+                }
                 if (path && file_exists(path)) {
                     free(config_home_fallback);
                     free(config_list);
@@ -282,7 +284,9 @@ static char *get_config_path(void)
         }
 
         char *path = build_config_path(prefixes[i], config_fallback);
-        logprint(TRACE, "config: trying config file %s", path);
+        if (path) {
+            logprint(TRACE, "config: trying config file %s", path);
+        }
         if (path && file_exists(path)) {
             free(config_home_fallback);
             return path;

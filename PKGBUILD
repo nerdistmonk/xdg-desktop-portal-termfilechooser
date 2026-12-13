@@ -14,6 +14,7 @@ optdepends=(
   'kitty: default terminal for the stock wrappers'
   'ranger: file chooser'
   'lf: file chooser'
+  'mc: file chooser'
   'nnn: file chooser'
   'vifm: file chooser'
   'yazi: file chooser'

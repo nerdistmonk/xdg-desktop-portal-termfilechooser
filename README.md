@@ -253,6 +253,14 @@ Directory selection can vary depending on the file manager, however. Most file m
 
 Note: File managers that use "Quit" Selection often have a keybind or command to abort the selection process. For example, in [yazi] it is 'Q'.
 
+#### mc-wrapper.sh
+
+`contrib/mc-wrapper.sh` is a [Midnight Commander] wrapper (set it as `cmd`). It runs mc with a throwaway profile (your `mc.ini` and skins are reused) and ends mc once you choose:
+
+- `Enter` on a file selects it (tag several with `Insert` to select multiple).
+- `F2` opens a menu: `s` selects the current/tagged files, `d` selects the current directory (directory mode), `n` saves under a new name (save mode).
+- `F10` cancels. In save mode, `Enter` on the suggested file overwrites it.
+
 #### ranger-chooser-alt
 
 `contrib/ranger-chooser-alt` is an alternative [ranger] wrapper (set it as `cmd`). Compared to `ranger-wrapper.sh`:
@@ -377,6 +385,7 @@ The bundled [inih](https://github.com/benhoyt/inih) parser in `src/inih` is BSD-
 [xdg-desktop-portal-wlr]: https://github.com/emersion/xdg-desktop-portal-wlr
 [fzf]: https://github.com/junegunn/fzf
 [lf]: https://github.com/gokcehan/lf
+[Midnight Commander]: https://midnight-commander.org
 [nnn]: https://github.com/jarun/nnn
 [ranger]: https://github.com/ranger/ranger
 [superfile]: https://github.com/yorukot/superfile

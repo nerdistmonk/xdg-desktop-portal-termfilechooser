@@ -146,7 +146,7 @@ static int exec_filechooser(void *data, bool writing, bool multiple,
 
     pid_t pid = fork();
     if (pid == -1) {
-        logprint(ERROR, "filechooser: fork failed: %d", strerror(errno));
+        logprint(ERROR, "filechooser: fork failed: %s", strerror(errno));
         wordfree(&exp);
         free(filename);
         return -1;
@@ -244,21 +244,27 @@ static int exec_filechooser(void *data, bool writing, bool multiple,
     *num_selected_files = num_lines;
     *selected_files = malloc((1 + num_lines) * sizeof(char *));
 
-    for (size_t i = 0; i < num_lines; i++) {
+    for (size_t i = 0; i < num_lines;) {
         size_t n = 0;
         char *line = NULL;
         char *encoded = NULL;
         ssize_t nread = getline(&line, &n, fp);
-        if (ferror(fp)) {
+        if (nread < 0) {
             free(line);
-            for (size_t j = 0; j < i - 1; j++) {
+            for (size_t j = 0; j < i; j++) {
                 free((*selected_files)[j]);
             }
             free(*selected_files);
+            *selected_files = NULL;
             fclose(fp);
             remove(filename);
             free(filename);
             return -1;
+        }
+        // blank lines were not counted in num_lines
+        if (line[0] == '\n') {
+            free(line);
+            continue;
         }
         // if all chars are encoded, size = orig_size * 3 + 1
         encoded = malloc(1 + nread * 3);
@@ -272,6 +278,7 @@ static int exec_filechooser(void *data, bool writing, bool multiple,
         snprintf((*selected_files)[i], str_size, "%s%s", PATH_PREFIX, encoded);
         free(line);
         free(encoded);
+        i++;
     }
     (*selected_files)[num_lines] = NULL;
 
@@ -279,34 +286,6 @@ static int exec_filechooser(void *data, bool writing, bool multiple,
     remove(filename);
     free(filename);
     return 0;
-}
-
-static char *escape_path(char *path)
-{
-    // escape ' with '\'' in path
-    char *tmp = path;
-    size_t escaped_size = 0;
-    while (*tmp) {
-        escaped_size += (*tmp == '\'') ? 4 : 1;
-        tmp++;
-    }
-    escaped_size += 1;
-    char *escaped_path = malloc(escaped_size);
-    char *ptr = escaped_path;
-    tmp = path;
-    while (*tmp) {
-        if (*tmp == '\'') {
-            *ptr++ = '\'';
-            *ptr++ = '\\';
-            *ptr++ = '\'';
-            *ptr++ = '\'';
-        } else {
-            *ptr++ = *tmp;
-        }
-        tmp++;
-    }
-    *ptr = '\0';
-    return escaped_path;
 }
 
 static char *get_last_dir_path(void)
@@ -409,6 +388,7 @@ static void write_last_dir(char *last_dir)
                  strerror(errno));
         free(filename);
         free(path);
+        return;
     }
 
     fputs(last_dir, fp);
@@ -499,6 +479,13 @@ static void set_current_folder(enum Mode *mode, char **default_dir,
             logprint(WARN, "filechooser: could not set current_folder");
         }
     }
+
+    if (*current_folder == NULL) {
+        const char *home = getenv("HOME");
+        *current_folder = strdup(home && *home ? home : "/");
+        logprint(WARN, "filechooser: no usable folder; using '%s'",
+                 *current_folder);
+    }
 }
 
 static int method_open_file(sd_bus_message *msg, void *data,
@@ -587,8 +574,7 @@ static int method_open_file(sd_bus_message *msg, void *data,
     set_current_folder(&state->config->modes->open_mode,
                        &state->config->default_dir, &current_folder);
 
-    char *escaped_path = escape_path(current_folder);
-    ret = exec_filechooser(data, false, multiple, directory, escaped_path,
+    ret = exec_filechooser(data, false, multiple, directory, current_folder,
                            &selected_files, &num_selected_files);
 
     free(current_folder);
@@ -596,10 +582,10 @@ static int method_open_file(sd_bus_message *msg, void *data,
         goto cleanup;
     }
 
-    logprint(INFO, "filechooser: (OpenFile) Number of selected files: %d",
+    logprint(INFO, "filechooser: (OpenFile) Number of selected files: %zu",
              num_selected_files);
     for (size_t i = 0; i < num_selected_files; i++) {
-        logprint(DEBUG, "filechooser: %d. %s", i, selected_files[i]);
+        logprint(DEBUG, "filechooser: %zu. %s", i, selected_files[i]);
     }
 
     if (state->config->modes->open_mode == MODE_LAST_DIR) {
@@ -669,7 +655,6 @@ cleanup:
         free(selected_files[i]);
     }
     free(selected_files);
-    free(escaped_path);
 
     xdptf_request_destroy(req);
     return ret;
@@ -810,12 +795,10 @@ static int method_save_file(sd_bus_message *msg, void *data,
         fclose(temp_file);
     }
 
-    char *escaped_path = escape_path(path);
-
-    ret = exec_filechooser(data, true, false, false, escaped_path,
+    ret = exec_filechooser(data, true, false, false, path,
                            &selected_files, &num_selected_files);
 
-    logprint(INFO, "filechooser: (SaveFile) Number of selected files: %d",
+    logprint(INFO, "filechooser: (SaveFile) Number of selected files: %zu",
              num_selected_files);
 
     if (ret || num_selected_files != 1) {
@@ -842,12 +825,14 @@ static int method_save_file(sd_bus_message *msg, void *data,
                 logprint(ERROR,
                          "filechooser: selected SaveFile is a directory");
                 free(decoded);
+                remove(path);
                 goto cleanup;
             }
         } else {
             logprint(ERROR, "filechooser: failed to stat '%s': %s",
                      decoded + strlen(PATH_PREFIX), strerror(errno));
             free(decoded);
+            remove(path);
             goto cleanup;
         }
 
@@ -924,7 +909,6 @@ cleanup:
         free(selected_files[i]);
     }
     free(selected_files);
-    free(escaped_path);
     free(path);
 
     xdptf_request_destroy(req);

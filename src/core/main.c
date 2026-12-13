@@ -73,6 +73,7 @@ static int setup_sd_bus(sd_bus **bus, sd_bus_slot **slot,
     if (ret < 0) {
         logprint(ERROR, "dbus: failed to acquire service name: %s",
                  strerror(-ret));
+        return ret;
     }
 
     const char *unique_name;

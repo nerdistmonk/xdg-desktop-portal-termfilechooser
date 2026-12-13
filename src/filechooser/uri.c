@@ -35,6 +35,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "uri.h"
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 /*
  uri.c - functions for URI percent encoding / decoding
@@ -46,9 +47,10 @@ size_t uri_encode (const char *src, const size_t len, char *dst)
   while (i < len)
   {
     const char octet = src[i++];
-    const int32_t code = ((int32_t*)uri_encode_tbl)[ (unsigned char)octet ];
+    int32_t code;
+    memcpy(&code, &uri_encode_tbl[(unsigned char)octet * sizeof(code)], sizeof(code));
     if (code) {
-        *((int32_t*)&dst[j]) = code;
+        memcpy(&dst[j], &code, sizeof(code));
         j += 3;
     }
     else dst[j++] = octet;

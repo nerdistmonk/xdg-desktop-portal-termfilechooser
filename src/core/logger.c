@@ -56,7 +56,7 @@ static const char *print_loglevel(enum LOGLEVEL loglevel)
     abort();
 }
 
-void logprint(enum LOGLEVEL level, char *msg, ...)
+void logprint(enum LOGLEVEL level, const char *msg, ...)
 {
     if (!logprops.dst) {
         fprintf(stderr, "Logger has been called, but was not initialized\n");

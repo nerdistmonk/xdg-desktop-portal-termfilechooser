@@ -15,6 +15,7 @@ struct logger_properties {
 void init_logger(FILE *dst, enum LOGLEVEL level);
 enum LOGLEVEL get_logger_level(void);
 enum LOGLEVEL get_loglevel(const char *level);
-void logprint(enum LOGLEVEL level, char *msg, ...);
+void logprint(enum LOGLEVEL level, const char *msg, ...)
+    __attribute__((format(printf, 2, 3)));
 
 #endif

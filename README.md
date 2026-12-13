@@ -294,7 +294,7 @@ If your version is older, you can remove `FileChooser` from `Interfaces` of the 
 
 2. Only some applications work
 
-- Check the [Compatibility](https://github.com/hunkyburrito/xdg-desktop-portal-termfilechooser/blob/main/Compatibility.md) documentation.
+- Check the [Compatibility](https://github.com/nerdistmonk/xdg-desktop-portal-termfilechooser/blob/main/Compatibility.md) documentation.
 
 3. Outdated version
 

@@ -2,12 +2,16 @@
 
 An [xdg-desktop-portal] backend that lets apps (Firefox, Chromium, GTK/Qt apps, ...) pick and save files with a terminal file manager.
 
+---
+
 ## Install (Arch Linux)
 
     curl -O https://raw.githubusercontent.com/nerdistmonk/xdg-desktop-portal-termfilechooser/main/PKGBUILD
     makepkg -si
 
 This conflicts with the upstream AUR package. Other distributions: build with CMake and GCC (`cmake -S . -B build -DCMAKE_INSTALL_PREFIX=/usr && cmake --build build && sudo cmake --install build`) and you're on your own.
+
+---
 
 ## Set up
 
@@ -34,6 +38,8 @@ Then edit `cmd=` in that file to your wrapper (see [Wrappers](#wrappers)).
 
 Then open a file dialog in any app. A terminal running your file manager should appear.
 
+---
+
 ## Config
 
 `~/.config/xdg-desktop-portal-termfilechooser/config`:
@@ -53,6 +59,8 @@ save_mode=suggested
 
 Restart `xdg-desktop-portal-termfilechooser.service` after editing. All keys, the wrapper arguments and `create_help_file` are in `man 5 xdg-desktop-portal-termfilechooser`.
 
+---
+
 ## Wrappers
 
 Set `cmd=` to one of these (they live in `/usr/share/xdg-desktop-portal-termfilechooser/`):
@@ -70,6 +78,8 @@ Set `cmd=` to one of these (they live in `/usr/share/xdg-desktop-portal-termfile
 
 To change a wrapper, copy it to `~/.config/xdg-desktop-portal-termfilechooser/` and edit the copy. That directory is searched first.
 
+---
+
 ## Troubleshooting
 
 - **Nothing happens, or the app's own dialog appears.** Check `portals.conf` and restart `xdg-desktop-portal.service`. Needs xdg-desktop-portal 1.18.0 or newer.
@@ -77,6 +87,8 @@ To change a wrapper, copy it to `~/.config/xdg-desktop-portal-termfilechooser/` 
 - **Anything else.** Read the log: `journalctl --user -eu xdg-desktop-portal-termfilechooser`. For more detail, stop the service and run `/usr/lib/xdg-desktop-portal-termfilechooser -r -l DEBUG`.
 - **"Open/Show Folder" dialogs ignore it.** Expected. They use a different interface, provided by [org.freedesktop.FileManager1.common](https://github.com/boydaihungst/org.freedesktop.FileManager1.common).
 - **An app doesn't work.** See [Compatibility.md](Compatibility.md).
+
+---
 
 ## License
 

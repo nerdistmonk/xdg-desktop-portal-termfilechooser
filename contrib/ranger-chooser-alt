@@ -21,12 +21,17 @@ set -e
 
 cmd="ranger"
 
+# ranger's --choosedir writes the cwd on any quit, so Esc touches this flag
+# to mark the selection as cancelled
+cancel_flag=$(mktemp -u)
+trap 'rm -f "$cancel_flag"' EXIT
+
 ranger_dir_flags=(
     --cmd="set escape_time 1"
     --cmd="map q quitall"
     --cmd="map <s-enter> quitall"
-    --cmd="map <esc> quitall"
-    --cmd="echo Navigate to target dir and press 'q', 'Shift+Enter', or 'Esc' to exit"
+    --cmd="map <esc> chain shell touch $cancel_flag; quitall"
+    --cmd="echo Navigate to target dir and press 'q' or 'Shift+Enter' to select, 'Esc' to cancel"
 )
 
 # Internal helper routine invoked inside Foot when saving a file
@@ -36,12 +41,12 @@ if [ "$1" = "--internal-save" ]; then
     suggested_name="$4"
 
     tmp_file=$(mktemp)
-    trap 'rm -f "$tmp_file"' EXIT
+    trap 'rm -f "$tmp_file" "$cancel_flag"' EXIT
 
     # 1. Select the destination directory using ranger
     "$cmd" --choosedir="$tmp_file" --show-only-dirs "${ranger_dir_flags[@]}" "$suggested_dir" || exit 1
 
-    if [ ! -s "$tmp_file" ]; then
+    if [ -e "$cancel_flag" ] || [ ! -s "$tmp_file" ]; then
         exit 1
     fi
 
@@ -113,6 +118,10 @@ run_command() {
     fi
 
     "$@"
+
+    if [ -e "$cancel_flag" ]; then
+        : > "$out"
+    fi
 }
 
 run_command "$@"

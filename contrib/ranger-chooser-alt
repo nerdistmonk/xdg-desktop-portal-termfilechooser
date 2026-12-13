@@ -39,6 +39,7 @@ if [ "$1" = "--internal-save" ]; then
     out_file="$2"
     suggested_dir="$3"
     suggested_name="$4"
+    placeholder="$5"
 
     tmp_file=$(mktemp)
     trap 'rm -f "$tmp_file" "$cancel_flag"' EXIT
@@ -66,10 +67,18 @@ if [ "$1" = "--internal-save" ]; then
     fi
 
     if [ "$chosen_dir" = "/" ]; then
-        printf '%s\n' "/$user_filename" > "$out_file"
+        chosen_path="/$user_filename"
     else
-        printf '%s\n' "$chosen_dir/$user_filename" > "$out_file"
+        chosen_path="$chosen_dir/$user_filename"
     fi
+
+    # The portal requires the returned file to exist, so move its placeholder
+    # there; an existing target is left untouched and the portal drops the placeholder
+    if [ "$chosen_path" != "$placeholder" ] && [ -f "$placeholder" ] && [ ! -e "$chosen_path" ]; then
+        mv -n -- "$placeholder" "$chosen_path"
+    fi
+
+    printf '%s\n' "$chosen_path" > "$out_file"
 
     exit 0
 fi
@@ -96,7 +105,7 @@ run_command() {
         fi
 
         # Execute this wrapper in internal-save mode inside Foot
-        exec "$@" "$0" --internal-save "$out" "$init_dir" "$default_name"
+        exec "$@" "$0" --internal-save "$out" "$init_dir" "$default_name" "$path"
 
     elif [ "$directory" = "1" ]; then
         [ -z "$path" ] && path="$HOME"

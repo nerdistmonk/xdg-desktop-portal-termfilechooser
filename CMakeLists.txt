@@ -12,8 +12,11 @@ set(SD_BUS_PROVIDER "auto" CACHE STRING "Provider of the sd-bus library (auto, l
 set_property(CACHE SD_BUS_PROVIDER PROPERTY STRINGS auto libsystemd libelogind basu)
 option(WITH_SYSTEMD "Install systemd user service unit" ON)
 option(WITH_MAN_PAGES "Generate and install man pages" ON)
+option(USE_SYSTEM_INIH "Link the system inih instead of the bundled src/inih" OFF)
 
-pkg_check_modules(INIH REQUIRED IMPORTED_TARGET inih)
+if(USE_SYSTEM_INIH)
+  pkg_check_modules(INIH REQUIRED IMPORTED_TARGET inih)
+endif()
 
 if(SD_BUS_PROVIDER STREQUAL "auto")
   set(_providers libsystemd libelogind basu)
@@ -41,6 +44,12 @@ add_executable(xdg-desktop-portal-termfilechooser
   src/filechooser/filechooser.c
   src/filechooser/uri.c
 )
+if(USE_SYSTEM_INIH)
+  target_link_libraries(xdg-desktop-portal-termfilechooser PRIVATE PkgConfig::INIH)
+else()
+  target_sources(xdg-desktop-portal-termfilechooser PRIVATE src/inih/ini.c)
+  target_include_directories(xdg-desktop-portal-termfilechooser PRIVATE src/inih)
+endif()
 target_include_directories(xdg-desktop-portal-termfilechooser PRIVATE include)
 target_compile_definitions(xdg-desktop-portal-termfilechooser PRIVATE
   _POSIX_C_SOURCE=200809L
@@ -54,7 +63,7 @@ target_compile_options(xdg-desktop-portal-termfilechooser PRIVATE
   -Wno-missing-braces -Wno-missing-field-initializers -Wno-unused-parameter
 )
 target_link_libraries(xdg-desktop-portal-termfilechooser PRIVATE
-  PkgConfig::SDBUS PkgConfig::INIH rt)
+  PkgConfig::SDBUS rt)
 
 install(TARGETS xdg-desktop-portal-termfilechooser
   RUNTIME DESTINATION ${CMAKE_INSTALL_LIBEXECDIR})
